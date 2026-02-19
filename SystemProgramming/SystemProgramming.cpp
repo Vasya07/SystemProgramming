@@ -20,6 +20,7 @@ DWORD WINAPI Add(void* param)
 
 int main()
 {
+    setlocale(LC_ALL, "Russian");
     HANDLE hThread;
     DWORD IDThread;
     struct args
