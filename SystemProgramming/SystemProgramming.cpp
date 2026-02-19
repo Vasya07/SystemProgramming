@@ -2,34 +2,30 @@
 #include <string>
 using namespace std;
 
+volatile int sum;
+
+DWORD WINAPI Add(LPVOID iNum) {
+	cout << "Поток запущен" << endl;
+	n += (int)iNum;
+	cout << "Поток остановлен" << endl;
+	return 0;
+}
+
 int main() {
-    setlocale(LC_ALL, "Russian");
-    int count;
-    cout << "Введите количество имен: ";
-    cin >> count;
-    cin.ignore();
-    string* names = new string[count];
+	setlocale(LC_ALL, "Russian");
+	int inc = 523;
+	HANDLE hThread;
+	DWORD IDThread;
 
-    cout << "Введите " << count << " имен:" << endl;
-    for (int i = 0; i < count; i++) {
-        cout << "Имя " << (i + 1) << ": ";
-        getline(cin, names[i]);
-    }
+	cout << "n = " << n << endl;
 
-    string searchName;
-    cout << "Введите имя для поиска: ";
-    getline(cin, searchName);
+	hThread = CreateThread(NULL, 0, Add, (void*)inc, 0, &IDThread);
+	if (hThread == NULL) {
+		return GetLastError();
+	}
 
-    int foundIndex = -1;
-    for (int i = 0; i < count; i++) {
-        if (names[i] == searchName) {
-            foundIndex = i;
-            break;
-        }
-    }
-
-    cout << "Индекс найденного имени: " << foundIndex << endl;
-    delete[] names;
-
-    return 0;
+	WaitForSingleObject(hThread, INFINITE);
+	CloseHandle(hThread);
+	cout << "n = " << n << endl;
+	return 0;
 }
