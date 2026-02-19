@@ -31,15 +31,15 @@ int main()
     cout << "Введите числа: " << endl;
     cin >> arg.a >> arg.b;
 
-    // запуск потока
+    // Запуск потока
     hThread = CreateThread(NULL, 0, Add, &arg, 0, &IDThread);
     if (hThread == NULL)
         return GetLastError();
 
-    // ожидание, пока поток закончит работу
+    // Ожидание, пока поток закончит работу
     WaitForSingleObject(hThread, INFINITE);
 
-    // закрыть дескриптор потока
+    // Закрыть дескриптор потока
     CloseHandle(hThread);
 
     cout << "Сумма = " << sum << endl;
