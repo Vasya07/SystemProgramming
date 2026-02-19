@@ -1,31 +1,46 @@
-﻿#include <iostream>
-#include <string>
+﻿#include <windows.h>
+#include <iostream>
 using namespace std;
-
 volatile int sum;
 
-DWORD WINAPI Add(LPVOID iNum) {
-	cout << "Поток запущен" << endl;
-	n += (int)iNum;
-	cout << "Поток остановлен" << endl;
-	return 0;
+DWORD WINAPI Add(void* param)
+{
+    struct Data
+    {
+        int a;
+        int b;
+    };
+    Data data = *(struct Data*)param;
+    cout << "Поток запущен" << endl;
+    sum = data.a + data.b;
+    cout << "Поток завершен" << endl;
+    return 0;
 }
 
-int main() {
-	setlocale(LC_ALL, "Russian");
-	int inc = 523;
-	HANDLE hThread;
-	DWORD IDThread;
+int main()
+{
+    HANDLE hThread;
+    DWORD IDThread;
+    struct args
+    {
+        int a;
+        int b;
+    };
+    args arg;
+    cout << "Введите числа: " << endl;
+    cin >> arg.a >> arg.b;
 
-	cout << "n = " << n << endl;
+    // запуск потока
+    hThread = CreateThread(NULL, 0, Add, &arg, 0, &IDThread);
+    if (hThread == NULL)
+        return GetLastError();
 
-	hThread = CreateThread(NULL, 0, Add, (void*)inc, 0, &IDThread);
-	if (hThread == NULL) {
-		return GetLastError();
-	}
+    // ожидание, пока поток закончит работу
+    WaitForSingleObject(hThread, INFINITE);
 
-	WaitForSingleObject(hThread, INFINITE);
-	CloseHandle(hThread);
-	cout << "n = " << n << endl;
-	return 0;
+    // закрыть дескриптор потока
+    CloseHandle(hThread);
+
+    cout << "Сумма = " << sum << endl;
+    return 0;
 }
