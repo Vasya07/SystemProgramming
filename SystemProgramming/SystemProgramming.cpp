@@ -5,6 +5,7 @@
 #include <fstream>
 #include <sstream>
 #include <cstring>
+#define _CRT_SECURE_NO_WARNINGS
 
 struct FileData {
     char filename[256];
@@ -80,6 +81,7 @@ void ProcessFile(int index) {
 }
 
 int main(int argc, char* argv[]) {
+    setlocale(LC_ALL, "Russian");
     if (argc < 2) {
         std::cerr << "Использование: " << argv[0] << " файл1 [файл2 файл3 ...]" << std::endl;
         return 1;
