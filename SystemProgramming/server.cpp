@@ -63,7 +63,7 @@ int main() {
         return 1;
     }
 
-    cout << "Сервер запущен. Ожидаем команд...\n";
+    cout << "Сервер запущен\n";
 
     HANDLE events[2] = { hEventRequest, hEventExit };
 
@@ -71,7 +71,7 @@ int main() {
         DWORD waitResult = WaitForMultipleObjects(2, events, FALSE, INFINITE);
 
         if (waitResult == WAIT_OBJECT_0 + 1) {
-            cout << "Получено событие завершения работы. Завершение работы сервер.\n";
+            cout << "Получено событие завершения работы. Завершение работы сервер\n";
             SetEvent(hEventReply);
             break;
         }
@@ -86,7 +86,7 @@ int main() {
                 snprintf(result, BUFFER_SIZE, "ОШИБКА: Невозможно открыть файл '%s'", command);
             }
             else {
-                snprintf(result, BUFFER_SIZE, "Пробелы в '%s': %d", command, spaces);
+                snprintf(result, BUFFER_SIZE, "Пробелы в файле '%s': %d", command, spaces);
             }
             strncpy((char*)pBuffer, result, BUFFER_SIZE - 1);
             ((char*)pBuffer)[BUFFER_SIZE - 1] = '\0';
