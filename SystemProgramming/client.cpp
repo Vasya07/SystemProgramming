@@ -48,13 +48,24 @@ int main() {
             SetEvent(hEventExit);
             SetEvent(hEventRequest);
             cout << "Sent exit command. Shutting down server\n";
-            WaitForSingleObject(hEventReply, INFINITE);
+            WaitForSingleObject(hEventReply, 5000);
             break;
         }
 
         SetEvent(hEventRequest);
-        WaitForSingleObject(hEventReply, INFINITE);
-        cout << "Server response: " << (char*)pBuffer << endl;
+        DWORD waitResult = WaitForSingleObject(hEventReply, 5000);
+
+        if (waitResult == WAIT_OBJECT_0) {
+            cout << "Server response: " << (char*)pBuffer << endl;
+        }
+        else if (waitResult == WAIT_TIMEOUT) {
+            cout << "Server timeout (5 seconds)!" << endl;
+            break;
+        }
+        else {
+            cout << "Wait failed!" << endl;
+            break;
+        }
     }
 
     UnmapViewOfFile(pBuffer);

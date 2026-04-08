@@ -46,24 +46,24 @@ int main() {
     HANDLE hEventExit = CreateEventA(NULL, FALSE, FALSE, EVENT_EXIT);
 
     if (!hEventRequest || !hEventReply || !hEventExit) {
-        std::cerr << "Ошибка при создании событий\n";
+        cerr << "Ошибка при создании событий\n";
         return 1;
     }
 
     HANDLE hMapFile = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, BUFFER_SIZE, MAP_NAME);
     if (!hMapFile) {
-        std::cerr << "CreateFileMapping failed\n";
+        cerr << "CreateFileMapping failed\n";
         return 1;
     }
 
     LPVOID pBuffer = MapViewOfFile(hMapFile, FILE_MAP_ALL_ACCESS, 0, 0, BUFFER_SIZE);
     if (!pBuffer) {
-        std::cerr << "MapViewOfFile failed\n";
+        cerr << "MapViewOfFile failed\n";
         CloseHandle(hMapFile);
         return 1;
     }
 
-    std::cout << "Сервер запущен. Ожидаем команд...\n";
+    cout << "Сервер запущен. Ожидаем команд...\n";
 
     HANDLE events[2] = { hEventRequest, hEventExit };
 
@@ -71,19 +71,14 @@ int main() {
         DWORD waitResult = WaitForMultipleObjects(2, events, FALSE, INFINITE);
 
         if (waitResult == WAIT_OBJECT_0 + 1) {
-            std::cout << "Получено событие завершения работы. Завершение работы сервер.\n";
+            cout << "Получено событие завершения работы. Завершение работы сервер.\n";
+            SetEvent(hEventReply);
             break;
         }
 
         if (waitResult == WAIT_OBJECT_0) {
             char* command = (char*)pBuffer;
-            std::cout << "Получена команда: " << command << std::endl;
-
-            if (strcmp(command, "exit") == 0) {
-                strncpy((char*)pBuffer, "Сервер выключается", BUFFER_SIZE - 1);
-                SetEvent(hEventReply);
-                break;
-            }
+            cout << "Получена команда: " << command << endl;
 
             int spaces = CountSpaces(command);
             char result[BUFFER_SIZE];
