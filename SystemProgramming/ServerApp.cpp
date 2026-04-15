@@ -13,13 +13,13 @@ int main() {
     char lpszComLine2[] = "ClientApp2.exe";
 
     if (!CreatePipe(&hReadPipe1, &hWritePipe1, &sa, 0)) {
-        _cputs("Create pipe 1 failed.\n");
+        _cputs("Create pipe 1 failed\n");
         _getch();
         return GetLastError();
     }
 
     if (!CreatePipe(&hReadPipe2, &hWritePipe2, &sa, 0)) {
-        _cputs("Create pipe 2 failed.\n");
+        _cputs("Create pipe 2 failed\n");
         _getch();
         return GetLastError();
     }
