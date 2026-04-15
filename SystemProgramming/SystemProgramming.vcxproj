@@ -127,7 +127,9 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="SystemProgramming.cpp" />
+    <ClCompile Include="ClientApp1.cpp" />
+    <ClCompile Include="ClientApp2.cpp" />
+    <ClCompile Include="ServerApp.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
