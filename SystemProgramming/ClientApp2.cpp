@@ -13,7 +13,7 @@ int main() {
     for (int i = 0; i < 5; ++i) {
         float nData;
         cin >> nData;
-        _cprintf("The number %.1f is read from the pipe.\n", nData);
+        _cprintf("The number %.1f is read from the pipe\n", nData);
     }
     SetEvent(hReadFloat);
     for (int j = 0; j < 5; ++j) {
