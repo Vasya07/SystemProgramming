@@ -4,42 +4,58 @@
 using namespace std;
 
 int main() {
-    HANDLE hReadPipe, hWritePipe;
+    HANDLE hReadPipe1, hWritePipe1; 
+    HANDLE hReadPipe2, hWritePipe2;
     SECURITY_ATTRIBUTES sa = { sizeof(SECURITY_ATTRIBUTES), NULL, TRUE };
-    STARTUPINFOA si;
+    STARTUPINFOA si1, si2;
     PROCESS_INFORMATION pi1, pi2;
     char lpszComLine1[] = "ClientApp1.exe";
     char lpszComLine2[] = "ClientApp2.exe";
 
-    if (!CreatePipe(&hReadPipe, &hWritePipe, &sa, 0)) {
-        _cputs("Create pipe failed.\n");
+    if (!CreatePipe(&hReadPipe1, &hWritePipe1, &sa, 0)) {
+        _cputs("Create pipe 1 failed.\n");
         _getch();
         return GetLastError();
     }
 
-    ZeroMemory(&si, sizeof(si));
-    si.cb = sizeof(si);
-    si.dwFlags = STARTF_USESTDHANDLES;
-    si.hStdInput = hReadPipe;
-    si.hStdOutput = hWritePipe;
-    si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    if (!CreatePipe(&hReadPipe2, &hWritePipe2, &sa, 0)) {
+        _cputs("Create pipe 2 failed.\n");
+        _getch();
+        return GetLastError();
+    }
+
+    ZeroMemory(&si1, sizeof(si1));
+    si1.cb = sizeof(si1);
+    si1.dwFlags = STARTF_USESTDHANDLES;
+    si1.hStdOutput = hWritePipe1;
+    si1.hStdInput = hReadPipe2;
+    si1.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+
+    ZeroMemory(&si2, sizeof(si2));
+    si2.cb = sizeof(si2);
+    si2.dwFlags = STARTF_USESTDHANDLES;
+    si2.hStdOutput = hWritePipe2;
+    si2.hStdInput = hReadPipe1;
+    si2.hStdError = GetStdHandle(STD_ERROR_HANDLE);
 
     if (!CreateProcessA(NULL, lpszComLine1, NULL, NULL, TRUE,
-        CREATE_NEW_CONSOLE, NULL, NULL, &si, &pi1)) {
-        _cputs("Create process failed\n");
+        CREATE_NEW_CONSOLE, NULL, NULL, &si1, &pi1)) {
+        _cputs("Create process ClientApp1 failed\n");
         _getch();
         return GetLastError();
     }
 
     if (!CreateProcessA(NULL, lpszComLine2, NULL, NULL, TRUE,
-        CREATE_NEW_CONSOLE, NULL, NULL, &si, &pi2)) {
-        _cputs("Create process failed\n");
+        CREATE_NEW_CONSOLE, NULL, NULL, &si2, &pi2)) {
+        _cputs("Create process ClientApp2 failed\n");
         _getch();
         return GetLastError();
     }
 
-    CloseHandle(hReadPipe);
-    CloseHandle(hWritePipe);
+    CloseHandle(hWritePipe1);
+    CloseHandle(hReadPipe1);
+    CloseHandle(hWritePipe2);
+    CloseHandle(hReadPipe2);
 
     _cputs("The clients are created and running\n");
     _cputs("Waiting for clients to finish\n");
