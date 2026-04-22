@@ -1,23 +1,27 @@
+#define _CRT_SECURE_NO_WARNINGS
+#undef UNICODE
+#undef _UNICODE
+
 #include <iostream>
 #include <windows.h>
 #include <string.h>
-#include <strsafe.h>
 using namespace std;
 
 int main() {
-    wchar_t machineName[80];
-    wchar_t pipeName[80];
+    char machineName[80];
+    char pipeName[80];
     HANDLE hNamedPipe;
     DWORD dwBytesWritten;
     DWORD dwBytesRead;
-    wchar_t pchMessage[80];
+    char pchMessage[256];
+    char pchResponse[256];
     int nMessageLenght;
 
-    wcout << L"Enter a name of the server machine: ";
-    wcin >> machineName;
-    StringCchPrintfW(pipeName, 80, L"\\\\%s\\pipe\\demo_pipe", machineName);
+    cout << "Enter a name of the server machine (or '.' for localhost): ";
+    cin >> machineName;
+    sprintf(pipeName, "\\\\%s\\pipe\\demo_pipe", machineName);
 
-    hNamedPipe = CreateFileW(
+    hNamedPipe = CreateFileA(
         pipeName,
         GENERIC_READ | GENERIC_WRITE,
         FILE_SHARE_READ | FILE_SHARE_WRITE,
@@ -32,36 +36,44 @@ int main() {
             << "The last error code: " << GetLastError() << endl;
         cout << "Press any key to exit";
         cin.get();
+        cin.get();
         return 0;
     }
 
     cin.get();
-    wcout << L"Input a string: ";
-    wcin.getline(pchMessage, 80);
-    nMessageLenght = (wcslen(pchMessage) + 1) * sizeof(wchar_t);
 
-    if (!WriteFile(hNamedPipe, pchMessage, nMessageLenght, &dwBytesWritten, NULL)) {
-        cerr << "Write file failed: " << endl
-            << "The last error code: " << GetLastError() << endl;
-        cout << "Press any key to exit";
-        cin.get();
-        return 0;
+    while (true) {
+        cout << "\n----------------------------------------" << endl;
+        cout << "Input a string (or 'quit' to exit): ";
+        cin.getline(pchMessage, 256);
+
+        if (strcmp(pchMessage, "quit") == 0) {
+            cout << "Closing connection..." << endl;
+            break;
+        }
+
+        nMessageLenght = strlen(pchMessage) + 1;
+        if (!WriteFile(hNamedPipe, pchMessage, nMessageLenght, &dwBytesWritten, NULL)) {
+            cerr << "Write file failed: " << endl
+                << "The last error code: " << GetLastError() << endl;
+            break;
+        }
+        cout << "Client sent: " << pchMessage << endl;
+
+        memset(pchResponse, 0, sizeof(pchResponse));
+        if (!ReadFile(hNamedPipe, pchResponse, sizeof(pchResponse), &dwBytesRead, NULL)) {
+            cerr << "Read file failed: " << endl
+                << "The last error code: " << GetLastError() << endl;
+            break;
+        }
+
+        if (dwBytesRead > 0) {
+            cout << "Server replied: " << pchResponse << endl;
+        }
     }
 
-    wcout << L"The client sent the message to a server: " << endl << L'\t' << pchMessage << endl;
-
-    if (!ReadFile(hNamedPipe, pchMessage, sizeof(pchMessage), &dwBytesRead, NULL)) {
-        cerr << "Read file failed: " << endl
-            << "The last error code: " << GetLastError() << endl;
-        CloseHandle(hNamedPipe);
-        cout << "Press any key to exit";
-        cin.get();
-        return 0;
-    }
-
-    wcout << L"The client received the message from a server: " << endl << L'\t' << pchMessage << endl;
     CloseHandle(hNamedPipe);
-    cout << "Press any key to exit";
+    cout << "\nPress any key to exit";
     cin.get();
     return 0;
 }
