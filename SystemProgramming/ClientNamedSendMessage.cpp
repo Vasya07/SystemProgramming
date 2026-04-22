@@ -1,6 +1,7 @@
 #include <iostream>
 #include <windows.h>
 #include <string.h>
+#include <strsafe.h>
 using namespace std;
 
 int main() {
@@ -14,7 +15,7 @@ int main() {
 
     wcout << L"Enter a name of the server machine: ";
     wcin >> machineName;
-    wsprintfW(pipeName, L"\\\\%s\\pipe\\demo_pipe", machineName);
+    StringCchPrintfW(pipeName, 80, L"\\\\%s\\pipe\\demo_pipe", machineName);
 
     hNamedPipe = CreateFileW(
         pipeName,
