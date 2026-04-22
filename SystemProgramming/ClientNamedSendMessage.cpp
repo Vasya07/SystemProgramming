@@ -14,9 +14,9 @@ int main() {
 
     wcout << L"Enter a name of the server machine: ";
     wcin >> machineName;
-    wsprintf(pipeName, L"\\\\%s\\pipe\\demo_pipe", machineName);
+    wsprintfW(pipeName, L"\\\\%s\\pipe\\demo_pipe", machineName);
 
-    hNamedPipe = CreateFile(
+    hNamedPipe = CreateFileW(
         pipeName,
         GENERIC_READ | GENERIC_WRITE,
         FILE_SHARE_READ | FILE_SHARE_WRITE,
