@@ -68,7 +68,7 @@ int main(int argc, char* argv[]) {
     std::string result;
     if (waitForResponse(operationCount, result)) {
         std::cout << "Processing complete. Number of operations: " << operationCount << std::endl;
-        std::cout << "Result saved to output_" << filename << ".txt" << std::endl;
+        std::cout << "Result saved to the file: output_" << filename << ".txt" << std::endl;
         return operationCount;
     }
     else {
