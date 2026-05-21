@@ -95,7 +95,7 @@ int main() {
         packet_size = send(ClientConn, clientBuff, BUF_SIZE, 0);
 
         if (packet_size == SOCKET_ERROR) {
-            cout << "Can't send message to Client. Error # " << WSAGetLastError() << endl;
+            cout << "Can't send message to the client. Error # " << WSAGetLastError() << endl;
             closesocket(ServSock);
             closesocket(ClientConn);
             WSACleanup();
