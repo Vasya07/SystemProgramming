@@ -127,8 +127,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="ClientSockcpp.cpp" />
-    <ClCompile Include="SystemProgramming.cpp" />
+    <ClCompile Include="ClientSock.cpp" />
+    <ClCompile Include="ServerSock.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
