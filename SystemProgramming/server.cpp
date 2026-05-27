@@ -71,7 +71,6 @@ void removeClient(SOCKET sock) {
     }
 }
 
-// Сохранение бинарных данных в файл
 bool saveBinaryFile(const string& path, const char* data, int size) {
     int len = MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, NULL, 0);
     wstring wpath(len, L'\0');
@@ -126,7 +125,6 @@ void handleClient(SOCKET clientSocket) {
         }
         else if (cmd.rfind("/getfile ", 0) == 0) {
             string fname = cmd.substr(9);
-            // Удаляем \r\n если есть
             while (!fname.empty() && (fname.back() == '\n' || fname.back() == '\r')) fname.pop_back();
 
             string content = readFileContent(fname);
@@ -139,7 +137,6 @@ void handleClient(SOCKET clientSocket) {
             }
         }
         else if (cmd.rfind("/sendfile ", 0) == 0) {
-            // Формат: /sendfile <filename> <size>\n<data>
             string rest = cmd.substr(10);
 
             size_t spacePos = rest.find(' ');
@@ -160,7 +157,6 @@ void handleClient(SOCKET clientSocket) {
             int fileSize = stoi(sizeAndData.substr(0, newlinePos));
             string fileData = sizeAndData.substr(newlinePos + 1);
 
-            // Если данные пришли не полностью, дочитываем
             while ((int)fileData.size() < fileSize) {
                 int need = fileSize - fileData.size();
                 int chunkSize = min(BUFFER_SIZE, need);
@@ -170,7 +166,7 @@ void handleClient(SOCKET clientSocket) {
                 fileData.append(more, r);
             }
 
-            string fullPath = "server_" + filename;
+            string fullPath = filename;
             if (saveBinaryFile(fullPath, fileData.c_str(), fileSize)) {
                 string msg = "File saved: " + filename + " (" + to_string(fileSize) + " bytes)\n";
                 send(clientSocket, msg.c_str(), msg.size(), 0);

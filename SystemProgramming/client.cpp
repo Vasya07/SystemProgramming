@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <fstream>
 #include <sstream>
+#include <atomic>
 #include "utils.h"
 
 #pragma comment(lib, "ws2_32.lib")
@@ -15,9 +16,8 @@
 
 using namespace std;
 
-bool clientRunning = true;
+atomic<bool> clientRunning(true);
 
-// Конвертация CP866 -> UTF-8
 string cp866_to_utf8(const string& str) {
     int len = MultiByteToWideChar(866, 0, str.c_str(), -1, NULL, 0);
     wstring wstr(len, L'\0');
@@ -31,7 +31,6 @@ string cp866_to_utf8(const string& str) {
     return result;
 }
 
-// Конвертация UTF-8 -> CP866
 string utf8_to_cp866(const string& str) {
     int len = MultiByteToWideChar(CP_UTF8, 0, str.c_str(), -1, NULL, 0);
     wstring wstr(len, L'\0');
@@ -45,7 +44,6 @@ string utf8_to_cp866(const string& str) {
     return result;
 }
 
-// Чтение бинарного файла в string
 string readBinaryFileToString(const string& path) {
     int len = MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, NULL, 0);
     wstring wpath(len, L'\0');
@@ -70,12 +68,26 @@ void receiveLoop(SOCKET sock) {
         memset(buffer, 0, BUFFER_SIZE);
         int bytes = recv(sock, buffer, BUFFER_SIZE - 1, 0);
         if (bytes <= 0) {
-            cout << "Connection lost!\n";
-            clientRunning = false;
+            if (clientRunning) {
+                cout << "\nConnection lost!\n";
+                clientRunning = false;
+            }
             break;
         }
         cout << utf8_to_cp866(string(buffer, bytes));
+        cout << "\n> ";
+        cout.flush();
     }
+}
+
+string sendAndReceive(SOCKET sock, const string& cmd) {
+    send(sock, cmd.c_str(), cmd.size(), 0);
+
+    char buffer[BUFFER_SIZE];
+    memset(buffer, 0, BUFFER_SIZE);
+    int bytes = recv(sock, buffer, BUFFER_SIZE - 1, 0);
+    if (bytes <= 0) return "";
+    return string(buffer, bytes);
 }
 
 int main() {
@@ -101,10 +113,11 @@ int main() {
     cout << "Type /help for commands\n";
 
     thread receiver(receiveLoop, sock);
+    receiver.detach();
 
     string input;
     while (clientRunning) {
-        cout << "\n> ";
+        cout << "> ";
         getline(cin, input);
 
         if (input.empty()) continue;
@@ -121,51 +134,38 @@ int main() {
             }
 
             string utf8_cmd = cp866_to_utf8("/getfile " + fname);
-            send(sock, utf8_cmd.c_str(), utf8_cmd.size(), 0);
+            string response = sendAndReceive(sock, utf8_cmd);
 
-            char buf[BUFFER_SIZE];
-            int r = recv(sock, buf, BUFFER_SIZE - 1, 0);
-            if (r <= 0) {
-                cout << "Server error\n";
-                continue;
-            }
-            buf[r] = 0;
-            string resp(buf);
+            if (response.rfind("FILE ", 0) == 0) {
+                size_t pos = response.find('\n');
+                if (pos != string::npos) {
+                    int size = stoi(response.substr(5, pos - 5));
+                    string content = response.substr(pos + 1);
 
-            if (resp.rfind("FILE ", 0) == 0) {
-                size_t pos = resp.find('\n');
-                if (pos == string::npos) {
-                    cout << "Invalid file response\n";
-                    continue;
-                }
-                int size = stoi(resp.substr(5, pos - 5));
-                string content = resp.substr(pos + 1);
+                    if ((int)content.size() < size) {
+                        int need = size - content.size();
+                        char more[BUFFER_SIZE];
+                        int rr = recv(sock, more, need, 0);
+                        if (rr > 0) content.append(more, rr);
+                    }
 
-                if ((int)content.size() < size) {
-                    int need = size - content.size();
-                    char more[BUFFER_SIZE];
-                    int rr = recv(sock, more, need, 0);
-                    if (rr > 0) content.append(more, rr);
-                }
-
-                if (writeFileContent("client_" + fname, content)) {
-                    cout << "File saved as client_" << fname << " (" << content.size() << " bytes)\n";
-                }
-                else {
-                    cout << "Failed to save file\n";
+                    if (writeFileContent("client_" + fname, content)) {
+                        cout << "File saved as client_" << fname << " (" << content.size() << " bytes)\n";
+                    }
+                    else {
+                        cout << "Failed to save file\n";
+                    }
                 }
             }
             else {
-                cout << utf8_to_cp866(resp);
+                cout << utf8_to_cp866(response);
             }
         }
         else if (input.rfind("/sendfile ", 0) == 0) {
-            // Формат: /sendfile "source_path" destination_name
             string args = input.substr(10);
 
             string srcFile, dstFile;
 
-            // Парсим аргументы
             if (args.front() == '"') {
                 size_t endQuote = args.find('"', 1);
                 if (endQuote != string::npos) {
@@ -173,7 +173,6 @@ int main() {
                     size_t spaceAfter = args.find_first_not_of(' ', endQuote + 1);
                     if (spaceAfter != string::npos) {
                         dstFile = args.substr(spaceAfter);
-                        // Удаляем возможные кавычки вокруг dstFile
                         if (dstFile.front() == '"' && dstFile.back() == '"') {
                             dstFile = dstFile.substr(1, dstFile.length() - 2);
                         }
@@ -193,7 +192,6 @@ int main() {
                 continue;
             }
 
-            // Читаем файл
             string utf8_src = cp866_to_utf8(srcFile);
             string fileData = readBinaryFileToString(utf8_src);
 
@@ -204,30 +202,17 @@ int main() {
 
             cout << "Reading file: " << srcFile << " (" << fileData.size() << " bytes)\n";
 
-            // Формируем команду: /sendfile dstName size\n data
             string cmd = "/sendfile " + dstFile + " " + to_string(fileData.size()) + "\n" + fileData;
 
             cout << "Sending file to server...\n";
             send(sock, cmd.c_str(), cmd.size(), 0);
 
-            // Ждём ответ
-            char resp[BUFFER_SIZE];
-            int r = recv(sock, resp, BUFFER_SIZE - 1, 0);
-            if (r > 0) {
-                resp[r] = 0;
-                cout << utf8_to_cp866(resp);
-            }
+            cout << "File sent! Waiting for server response...\n";
         }
         else if (input.rfind("/countspaces ", 0) == 0) {
             string utf8_cmd = cp866_to_utf8(input);
-            send(sock, utf8_cmd.c_str(), utf8_cmd.size(), 0);
-
-            char resp[BUFFER_SIZE];
-            int r = recv(sock, resp, BUFFER_SIZE - 1, 0);
-            if (r > 0) {
-                resp[r] = 0;
-                cout << utf8_to_cp866(resp);
-            }
+            string response = sendAndReceive(sock, utf8_cmd);
+            cout << utf8_to_cp866(response);
         }
         else if (input.rfind("/msg ", 0) == 0) {
             string utf8_cmd = cp866_to_utf8(input);
@@ -248,7 +233,6 @@ int main() {
         }
     }
 
-    receiver.join();
     closesocket(sock);
     WSACleanup();
     return 0;

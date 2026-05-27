@@ -1,0 +1,13 @@
+Client_2: Woah! Great music!
+Client_1: Yeah! Your music too!
+Client_2: No. I hate American music :)
+Client_1: Okay. Wait please
+Client_3: Ah! What is going on here? Please delete these files!
+Client_3: Oops, sorry! I have just wake up. Okay, chat here on. Goodbye
+Client_2: That is cool. But check out this
+Client_1: That is interesting. I have never heard this song before
+Client_2: Yeah. Now is your turn
+Client_1: Watch this
+Client_2: Okay :)
+Client_1: Okay. Goodbye!
+Client_2: Okay
