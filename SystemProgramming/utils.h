@@ -2,9 +2,7 @@
 #include <string>
 #include <fstream>
 #include <sstream>
-#include <filesystem>
 
-namespace fs = std::filesystem;
 
 inline std::string readFileContent(const std::string& path) {
     std::ifstream file(path, std::ios::binary);
